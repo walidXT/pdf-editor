@@ -1,5 +1,5 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:#1e293b;color:#e2e8f0;font:16px system-ui,-apple-system,sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;height:100dvh;background:#1e293b;color:#e2e8f0;font:16px system-ui,-apple-system,sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none}
 #bar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#0f172a}
 #name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;opacity:.7;text-align:center}
@@ -21,7 +21,7 @@ body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);-we
 #props{display:flex;gap:12px;align-items:center;padding:8px 10px;background:#1e293b;border-top:1px solid #334155;flex-wrap:wrap;font-size:14px}
 #props[hidden],#tools[hidden],#sheet[hidden],#menu[hidden],#toast[hidden]{display:none}
 #props input[type=color]{width:38px;height:30px;padding:0;border:0;background:none;vertical-align:middle}
-#props select{font-size:15px;padding:4px}
+#props select,#props input{font-size:16px}#props select{padding:4px}
 #tools{display:flex;gap:6px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0f172a;overflow-x:auto;-webkit-overflow-scrolling:touch}
 .tool{flex:0 0 auto;min-width:64px;border:0;border-radius:10px;padding:6px 8px;font:inherit;font-size:12px;font-weight:600;background:#334155;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px}
 .tool i{font-style:normal;font-size:20px;line-height:24px}

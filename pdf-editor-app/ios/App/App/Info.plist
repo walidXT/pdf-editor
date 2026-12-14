@@ -43,6 +43,12 @@
       </array>
     </dict>
 	</dict>
+	<key>NSCameraUsageDescription</key>
+	<string>Take a photo to add it into your PDF.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Choose a photo to add into your PDF.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save edited files to your photos.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>
