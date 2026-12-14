@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/copy-pdfjs.mjs && tsc --noEmit && vite build",
     "preview": "vite preview --host",
     "sync": "npm run build && cap sync",
     "android": "npm run sync && cap open android",

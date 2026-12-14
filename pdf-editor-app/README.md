@@ -3,12 +3,16 @@
 Open any PDF on your phone, tap any word / number / date to change it, add new text anywhere, then save or share the edited PDF.
 One codebase (TypeScript + pdf.js + pdf-lib) wrapped with Capacitor into real iOS and Android apps. Everything runs on-device; no file is uploaded anywhere.
 
-## How editing works
-- **Edit text**: tap any text. Its colour/background/size are auto-detected. The original is covered with the sampled background and the new text is drawn on top.
-- **Add text**: tap anywhere (works on scanned PDFs too). Tap added text to change it again.
-- **Erase**: open an item and press *Erase*.
-- **🔒 Flatten**: turn on before saving to make edited pages images, so the old text is *permanently* gone. Off = old text is only hidden and can still be found by search/copy-paste.
-- Limits: text is re-drawn with Helvetica/Times/Courier (Latin characters only); images and vector graphics are not editable; very small/rotated runs may need a size tweak.
+## What you can edit
+- **Text / numbers / dates**: *Text* tool, tap any text, retype it. Colour, background, size and font are auto-detected. *Move* lets you drag it.
+- **Add text** anywhere (works on scanned PDFs too).
+- **Draw** (pen), **Highlight**, **Box**, **Circle**, **Line**, **Arrow**.
+- **Erase**: drag over *anything* (text, logos, images, drawings); it is covered with the page's own colour.
+- **Image**: add a photo/logo/signature from the gallery; drag to move, corners to resize.
+- Tap any added object to select it: move, resize, recolour, change width, delete. **Undo** reverts the last step.
+- **More ⋯**: rotate page, delete page, add blank page, **Flatten** (makes edited pages images so the old text is gone for good).
+- Draw tools: one finger draws, two fingers scroll. `+` / `−` zoom.
+- Limits: new text uses Helvetica/Times/Courier (Latin characters); fillable form fields are not editable yet; to change an existing image, Erase it and add a new one.
 
 ## Try it on a phone
 **Android (APK)**: GitHub → Actions → *PDF Editor - Android APK* → Run workflow → download artifact `pdf-editor-debug-apk` → unzip, send `app-debug.apk` to the phone and install (allow "unknown sources"). Share that file with anyone.

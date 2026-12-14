@@ -5,3 +5,4 @@ android/build
 android/.gradle
 ios/App/Pods
 ios/App/build
+public/pdfjs

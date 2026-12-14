@@ -1,2 +1,3 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base: './', build: { target: 'es2022', chunkSizeWarningLimit: 2000 } });
+// chrome80 keeps the bundle compatible with older Android System WebViews
+export default defineConfig({ base: './', build: { target: ['es2020', 'chrome80'], chunkSizeWarningLimit: 2500, sourcemap: false } });

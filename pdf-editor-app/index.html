@@ -13,18 +13,37 @@
 </head>
 <body>
   <header id="bar">
-    <button id="open" class="btn">Open PDF</button>
+    <button id="open" class="btn">Open</button>
     <span id="name">No file</span>
-    <button id="save" class="btn primary" disabled>Save / Share</button>
+    <button id="zout" class="btn sm" disabled>−</button>
+    <button id="zin" class="btn sm" disabled>+</button>
+    <button id="save" class="btn primary" disabled>Save</button>
   </header>
-  <main id="pages"><div id="empty"><h2>Edit any PDF</h2><p>Open a PDF, tap any word, number or date to change it, or use <b>Add text</b> to type anywhere.</p><button id="open2" class="btn primary big">Open PDF</button></div></main>
+  <main id="pages"><div id="empty"><h2>Edit anything in a PDF</h2><p>Open a PDF, then change text and numbers, draw, highlight, erase, add shapes and images.</p><button id="open2" class="btn primary big">Open PDF</button></div></main>
+  <div id="props" hidden>
+    <label class="pc">Color <input id="pc" type="color" /></label>
+    <label class="pf"><input id="pfOn" type="checkbox" /> Fill <input id="pf" type="color" /></label>
+    <label class="pw">Width <select id="pw"><option>1</option><option>2</option><option>4</option><option>8</option><option>14</option></select></label>
+    <span style="flex:1"></span>
+    <button id="pdel" class="btn danger sm">Delete</button>
+    <button id="pdone" class="btn sm">Done</button>
+  </div>
   <nav id="tools" hidden>
-    <button id="tEdit" class="tool on">✏️ Edit text</button>
-    <button id="tAdd" class="tool">➕ Add text</button>
-    <button id="tUndo" class="tool">↩︎ Undo</button>
-    <button id="tFlat" class="tool" title="Permanently removes the original text from edited pages (page becomes an image)">🔒 Flatten: off</button>
+    <button class="tool on" data-tool="select"><i>👆</i>Select</button>
+    <button class="tool" data-tool="text"><i>T</i>Text</button>
+    <button class="tool" data-tool="pen"><i>✍️</i>Draw</button>
+    <button class="tool" data-tool="hl"><i>🖍️</i>Highlight</button>
+    <button class="tool" data-tool="cover"><i>⬜</i>Erase</button>
+    <button class="tool" data-tool="rect"><i>▭</i>Box</button>
+    <button class="tool" data-tool="ell"><i>◯</i>Circle</button>
+    <button class="tool" data-tool="line"><i>╱</i>Line</button>
+    <button class="tool" data-tool="arrow"><i>➜</i>Arrow</button>
+    <button class="tool" data-tool="image"><i>🖼️</i>Image</button>
+    <button class="tool act" id="tUndo"><i>↩︎</i>Undo</button>
+    <button class="tool act" id="tMenu"><i>⋯</i>More</button>
   </nav>
   <input id="file" type="file" accept="application/pdf,.pdf" hidden />
+  <input id="imgfile" type="file" accept="image/*" hidden />
   <div id="sheet" hidden>
     <div class="card">
       <h3 id="sheetTitle">Edit text</h3>
@@ -36,11 +55,26 @@
         <label><input id="bold" type="checkbox" /> Bold</label>
       </div>
       <div class="row actions">
-        <button id="del" class="btn danger">Delete</button>
+        <button id="del" class="btn danger">Erase</button>
+        <button id="move" class="btn">Move</button>
         <span style="flex:1"></span>
         <button id="cancel" class="btn">Cancel</button>
         <button id="ok" class="btn primary">Apply</button>
       </div>
+    </div>
+  </div>
+  <div id="menu" hidden>
+    <div class="card">
+      <h3>More</h3>
+      <div class="grid">
+        <button class="btn" id="mRot">⟳ Rotate page</button>
+        <button class="btn" id="mBlank">＋ Blank page after</button>
+        <button class="btn danger" id="mDel">🗑 Delete page</button>
+        <button class="btn" id="mFlat">🔒 Flatten: off</button>
+        <button class="btn" id="mOpen">📂 Open another PDF</button>
+      </div>
+      <p class="hint" id="mHint">Page actions apply to the page in the middle of your screen. <b>Flatten</b> turns edited pages into images so the original text is gone for good (the page is then no longer searchable).</p>
+      <div class="row actions"><span style="flex:1"></span><button id="mClose" class="btn primary">Close</button></div>
     </div>
   </div>
   <div id="toast" hidden></div>
