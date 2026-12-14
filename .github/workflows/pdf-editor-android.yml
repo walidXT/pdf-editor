@@ -1,0 +1,24 @@
+name: PDF Editor - Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths: ['pdf-editor-app/**']
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: pdf-editor-app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: pdf-editor-app/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - run: ./gradlew assembleDebug
+        working-directory: pdf-editor-app/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pdf-editor-debug-apk
+          path: pdf-editor-app/android/app/build/outputs/apk/debug/app-debug.apk

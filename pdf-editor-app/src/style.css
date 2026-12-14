@@ -1,0 +1,30 @@
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1e293b;color:#e2e8f0;font:16px system-ui,-apple-system,sans-serif}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+#bar{display:flex;gap:8px;align-items:center;padding:8px 10px;background:#0f172a}
+#name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;opacity:.7;text-align:center}
+.btn{border:0;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;background:#334155;color:#fff}
+.btn.primary{background:#2563eb}.btn.danger{background:#b91c1c}.btn.big{padding:14px 26px;font-size:18px}
+.btn:disabled{opacity:.4}
+#pages{flex:1;overflow:auto;padding:10px;-webkit-overflow-scrolling:touch}
+#empty{max-width:420px;margin:12vh auto;text-align:center;line-height:1.5}
+.page{position:relative;margin:0 auto 12px;background:#fff;box-shadow:0 2px 10px #0008;touch-action:pan-x pan-y pinch-zoom}
+.page canvas{display:block;width:100%;height:100%}
+.hit{position:absolute;cursor:pointer;color:#000;overflow:hidden;white-space:pre;line-height:1}
+.mode-edit .hit:hover,.mode-edit .hit:active{outline:2px solid #2563eb;background:#2563eb22}
+.hit.edited{outline:1px dashed #16a34a}
+.hit.added{outline:1px dashed #d97706}
+.mode-add .page{cursor:crosshair}
+#tools{display:flex;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#0f172a}
+#tools[hidden]{display:none}
+.tool{flex:1;border:0;border-radius:10px;padding:12px 6px;font:inherit;font-weight:600;background:#334155;color:#fff}
+.tool.on{background:#2563eb}
+#sheet{position:fixed;inset:0;background:#0009;display:flex;align-items:flex-end;justify-content:center;z-index:10}
+#sheet[hidden],#toast[hidden]{display:none}
+.card{width:100%;max-width:520px;background:#fff;color:#0f172a;border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.card h3{margin:0 0 8px}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:1px solid #94a3b8;border-radius:10px;resize:vertical}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.row input[type=number]{width:70px;font-size:16px;padding:6px}.row select{font-size:16px;padding:6px}
+.row input[type=color]{width:44px;height:32px;padding:0;border:0;background:none;vertical-align:middle}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;z-index:20;box-shadow:0 2px 12px #000a}
