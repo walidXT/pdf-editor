@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -227,6 +228,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(count: Int, con
         else TextDialog(req.init) { st.dialogResult(req, it) }
     }
     st.passwordAsk?.let { cb -> PasswordDialog(cb) }
+    st.fieldAsk?.let { f -> FieldDialog(st, f) }
     if (st.menuOpen) Dialog(onDismissRequest = { st.menuOpen = false }) {
         Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -286,6 +288,26 @@ private fun androidx.compose.foundation.lazy.LazyListScope.items(count: Int, con
                     if (init.canMove) Btn("Move") { onResult(result(DialogAction.MOVE)) }
                     Btn("Cancel") { onResult(null) }
                     Btn("Apply", primary = true) { onResult(result(DialogAction.APPLY)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable private fun FieldDialog(st: EditorState, f: FormField) {
+    var text by remember { mutableStateOf(st.valueOf(f)) }
+    Dialog(onDismissRequest = { st.fieldAsk = null }) {
+        Surface(shape = RoundedCornerShape(16.dp), color = Color.White) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(f.name.ifBlank { "Form field" }, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.Black)
+                if (f.kind == FIELD_CHOICE) {
+                    LazyColumn(Modifier.heightIn(max = 320.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        itemsIndexed(f.options) { _, o -> Btn(o, o == st.valueOf(f), false, true, Modifier.fillMaxWidth()) { st.setField(f, o) } }
+                    }
+                    Btn("Cancel") { st.fieldAsk = null }
+                } else {
+                    OutlinedTextField(text, { text = it }, singleLine = !f.multiline, label = { Text("Value") })
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Btn("Cancel") { st.fieldAsk = null }; Btn("Apply", primary = true) { st.setField(f, text) } }
                 }
             }
         }

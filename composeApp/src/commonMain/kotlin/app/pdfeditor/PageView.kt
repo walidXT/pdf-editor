@@ -72,6 +72,7 @@ fun PageView(st: EditorState, index: Int, info: PageInfo, widthDp: Dp) {
         val d = st.doc ?: return@LaunchedEffect
         val bmp = d.render(index, renderW)
         st.bitmaps[index] = bmp
+        if (index !in st.fields) st.fields[index] = try { d.formFields(index).map { toDisplay(st.pages[index], it, index) } } catch (e: Throwable) { emptyList() }
         if (index !in st.runs) st.runs[index] = try { d.textRuns(index) } catch (e: Throwable) { emptyList() }
     }
     DisposableEffect(index, st.docVersion) { onDispose { st.bitmaps.remove(index) } }
@@ -147,6 +148,7 @@ fun PageView(st: EditorState, index: Int, info: PageInfo, widthDp: Dp) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color.White)
             bmp?.let { drawImage(it, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium) }
+            st.fields[index]?.forEach { f -> drawField(f, st.valueOf(f), scale, measurer) }
             for (o in st.objs.values) if (o.page == index) drawObj(o, scale, measurer, st)
             draftObj?.let { drawObj(it, scale, measurer, st) }
             if (draftPen.size >= 2) drawPen(draftPen, st.cfg.stroke.c(), st.cfg.sw * scale)
@@ -236,4 +238,22 @@ private fun DrawScope.drawSelection(o: Obj, s: Float) {
     val blue = Color(0xFF2563EB)
     drawRect(blue, Offset((b.l - pad) * s, (b.t - pad) * s), Size((b.w + 2 * pad) * s, (b.h + 2 * pad) * s), style = Stroke(2.5f, pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14f, 9f))))
     for (h in handlesOf(o)) { val (x, y) = handlePos(o, h); drawCircle(Color.White, 12f, Offset(x * s, y * s)); drawCircle(blue, 12f, Offset(x * s, y * s), style = Stroke(5f)) }
+}
+
+private fun DrawScope.drawField(f: FormField, value: String, s: Float, tm: TextMeasurer) {
+    val tl = Offset(f.x * s, f.y * s); val sz = Size(f.w * s, f.h * s)
+    val edited = value != f.value
+    if (edited) drawRect(Color.White, tl, sz)
+    drawRect(Color(0x332563EB), tl, sz)
+    drawRect(Color(0xAA2563EB), tl, sz, style = Stroke(1.2f))
+    val fs = (f.h * 0.62f).coerceIn(6f, 14f) * s
+    if (f.kind == FIELD_CHECK) {
+        if (value == "true") {
+            val p = Path(); p.moveTo(tl.x + sz.width * 0.2f, tl.y + sz.height * 0.55f); p.lineTo(tl.x + sz.width * 0.42f, tl.y + sz.height * 0.78f); p.lineTo(tl.x + sz.width * 0.82f, tl.y + sz.height * 0.22f)
+            drawPath(p, Color.Black, style = Stroke(fs * 0.18f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    } else if (edited && value.isNotEmpty()) {
+        val lay = tm.measure(value, TextStyle(color = Color.Black, fontSize = fs.toSp()), maxLines = if (f.multiline) 20 else 1, constraints = androidx.compose.ui.unit.Constraints(maxWidth = sz.width.toInt().coerceAtLeast(1)))
+        drawText(lay, topLeft = Offset(tl.x + 2f * s, tl.y + (if (f.multiline) 2f * s else (sz.height - lay.size.height) / 2f)))
+    }
 }

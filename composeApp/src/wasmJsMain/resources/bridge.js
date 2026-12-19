@@ -27,13 +27,31 @@
     return out.save();
   }
 
+  // pdf-lib cannot decrypt, so an encrypted file is turned into an unprotected copy whose pages are pictures (cached per document).
+  async function plainBytes(d) {
+    if (!d.enc) return d.bytes;
+    if (d.plain) return d.plain;
+    const { PDFDocument } = PDFLib; const out = await PDFDocument.create();
+    for (let i = 1; i <= d.pdf.numPages; i++) {
+      const pg = await d.pdf.getPage(i); const v1 = pg.getViewport({ scale: 1 });
+      let sc = 2; if (v1.width * v1.height * sc * sc > 5e6) sc = Math.sqrt(5e6 / (v1.width * v1.height));
+      const vp = pg.getViewport({ scale: sc }); const cv = document.createElement('canvas'); cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+      const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+      await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+      const blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.9)); const img = await out.embedJpg(new Uint8Array(await blob.arrayBuffer())); cv.width = cv.height = 0;
+      out.addPage([v1.width, v1.height]).drawImage(img, { x: 0, y: 0, width: v1.width, height: v1.height });
+    }
+    d.plain = await out.save(); return d.plain;
+  }
+
   window.PdfBridge = {
     async open(b64, pw) {
       const p = await lib(); const bytes = b64ToBytes(b64);
       let pdf;
       try { pdf = await p.getDocument({ data: bytes.slice(), password: pw || undefined, ...docOpts() }).promise; }
       catch (e) { if (e && e.name === 'PasswordException') return JSON.stringify({ password: true, wrong: e.code === 2 }); throw e; }
-      const id = nextId++; docs.set(id, { pdf, bytes }); return JSON.stringify({ id, count: pdf.numPages });
+      const tail = new TextDecoder('latin1').decode(bytes.subarray(Math.max(0, bytes.length - 4096))); const enc = !!pw || /\/Encrypt\b/.test(tail);
+      const id = nextId++; docs.set(id, { pdf, bytes, enc, plain: null }); return JSON.stringify({ id, count: pdf.numPages, enc });
     },
     async pageInfo(id, i) {
       const pg = await get(id).pdf.getPage(i + 1); const vp = pg.getViewport({ scale: 1 }); const v = pg.view;
@@ -52,24 +70,53 @@
         if (!it.str || !it.str.trim()) continue;
         const m = p.Util.transform(vp.transform, it.transform); const size = Math.hypot(m[0], m[1]); if (!size) continue;
         if (Math.abs(Math.atan2(m[1], m[0])) > 0.05) continue;           // only horizontal text is editable
-        const fam = String((tc.styles[it.fontName] || {}).fontFamily || ''); let bold = false;
-        try { if (pg.commonObjs.has(it.fontName)) bold = /bold|black|heavy|semibold/i.test((pg.commonObjs.get(it.fontName) || {}).name || ''); } catch (e) {}
-        out.push({ t: it.str, x: m[4], y: m[5], w: it.width, s: size, f: /mono/i.test(fam) ? 2 : (/serif/i.test(fam) && !/sans/i.test(fam)) ? 1 : 0, b: bold ? 1 : 0 });
+        const fam = String((tc.styles[it.fontName] || {}).fontFamily || ''); let bold = false, italic = false;
+        try { if (pg.commonObjs.has(it.fontName)) { const nm = (pg.commonObjs.get(it.fontName) || {}).name || ''; bold = /bold|black|heavy|semibold/i.test(nm); italic = /italic|oblique/i.test(nm); } } catch (e) {}
+        out.push({ t: it.str, x: m[4], y: m[5], w: it.width, s: size, f: /mono/i.test(fam) ? 2 : (/serif/i.test(fam) && !/sans/i.test(fam)) ? 1 : 0, b: bold ? 1 : 0, i: italic ? 1 : 0 });
+      }
+      return JSON.stringify(out);
+    },
+    async formFields(id, i) {
+      const d = get(id); if (d.enc) return '[]';
+      const pg = await d.pdf.getPage(i + 1); const out = [];
+      for (const a of await pg.getAnnotations()) {
+        if (a.subtype !== 'Widget' || a.readOnly || !a.fieldName || !a.rect) continue;
+        let k = -1, v = '', o = [];
+        if (a.fieldType === 'Tx') { k = 0; v = Array.isArray(a.fieldValue) ? a.fieldValue.join('\n') : (a.fieldValue || ''); }
+        else if (a.fieldType === 'Btn' && a.checkBox) { k = 1; v = a.fieldValue && a.fieldValue !== 'Off' ? 'true' : 'false'; }
+        else if (a.fieldType === 'Ch') { k = 2; o = (a.options || []).map(x => x.displayValue ?? x.exportValue ?? String(x)); const fv = Array.isArray(a.fieldValue) ? a.fieldValue[0] : a.fieldValue; const m = (a.options || []).find(x => x.exportValue === fv); v = m ? (m.displayValue ?? m.exportValue) : (fv || ''); }
+        if (k < 0) continue;
+        out.push({ n: a.fieldName, k, v: String(v), o, m: !!a.multiLine, r: a.rect });
       }
       return JSON.stringify(out);
     },
     async bytes(id) { return bytesToB64(get(id).bytes); },
-    async applyOverlay(id, overlayB64, pagesJson, matricesJson, flattenJson) {
+    async applyOverlay(id, overlayB64, pagesJson, matricesJson, flattenJson, formJson) {
       const { PDFDocument, degrees } = PDFLib; const d = get(id);
-      const out = await PDFDocument.load(d.bytes, { ignoreEncryption: true }); const ov = await PDFDocument.load(b64ToBytes(overlayB64));
-      const idx = JSON.parse(pagesJson), mats = JSON.parse(matricesJson);
-      const emb = await out.embedPdf(ov, idx.map((_, k) => k));
-      idx.forEach((pi, k) => { const m = mats[k]; out.getPage(pi).drawPage(emb[k], { x: m[4], y: m[5], rotate: degrees(Math.atan2(m[1], m[0]) * 180 / Math.PI) }); });
+      const out = await PDFDocument.load(await plainBytes(d), { ignoreEncryption: true });
+      const idx = JSON.parse(pagesJson), mats = d.enc ? idx.map(() => [1, 0, 0, 1, 0, 0]) : JSON.parse(matricesJson);
+      if (overlayB64 && idx.length) {
+        const ov = await PDFDocument.load(b64ToBytes(overlayB64));
+        const emb = await out.embedPdf(ov, idx.map((_, k) => k));
+        idx.forEach((pi, k) => { const m = mats[k]; out.getPage(pi).drawPage(emb[k], { x: m[4], y: m[5], rotate: degrees(Math.atan2(m[1], m[0]) * 180 / Math.PI) }); });
+      }
+      const form = JSON.parse(formJson || '{}');
+      if (!d.enc && Object.keys(form).length) {
+        const f = out.getForm();
+        for (const [name, val] of Object.entries(form)) {
+          try {
+            const fld = f.getField(name);
+            if (fld instanceof PDFLib.PDFTextField) fld.setText(val);
+            else if (fld instanceof PDFLib.PDFCheckBox) { if (val === 'true') fld.check(); else fld.uncheck(); }
+            else if (fld instanceof PDFLib.PDFDropdown || fld instanceof PDFLib.PDFOptionList) fld.select(val);
+          } catch (e) { console.warn('form field', name, e); }
+        }
+      }
       let bytes = await out.save(); const fl = JSON.parse(flattenJson); if (fl.length) bytes = await flattenPages(bytes, fl);
       return bytesToB64(bytes);
     },
     async pageOp(id, op, i) {
-      const { PDFDocument, degrees } = PDFLib; const out = await PDFDocument.load(get(id).bytes, { ignoreEncryption: true });
+      const { PDFDocument, degrees } = PDFLib; const d = get(id); const out = await PDFDocument.load(await plainBytes(d), { ignoreEncryption: true });
       if (op === 'delete') { if (out.getPageCount() < 2) throw new Error('A PDF needs at least one page'); out.removePage(i); }
       else if (op === 'rotate') { const pg = out.getPage(i); pg.setRotation(degrees(((pg.getRotation().angle || 0) + 90) % 360)); }
       else { const s = out.getPage(i).getSize(); out.insertPage(i + 1, [s.width, s.height]); }
@@ -90,7 +137,7 @@
       if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: name }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
       const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     },
-    prompt(msg) { const v = window.prompt(msg); return JSON.stringify(v === null ? null : v); },
+    prompt(msg, def) { const v = window.prompt(msg, def || ''); return JSON.stringify(v === null ? null : v); },
     textDialog(initJson) {
       const init = JSON.parse(initJson); const hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
       return new Promise(resolve => {

@@ -11,5 +11,5 @@ actual fun decodeImage(bytes: ByteArray): ImageBitmap = nope()
 actual fun encodeJpeg(img: ImageBitmap, quality: Int): ByteArray = nope()
 actual val usesNativeTextDialog: Boolean = false
 actual suspend fun nativeTextDialog(init: TextDialogInit): TextDialogResult? = nope()
-actual suspend fun nativePrompt(message: String): String? = nope()
+actual suspend fun nativePrompt(message: String, initial: String): String? = nope()
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()

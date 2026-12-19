@@ -58,5 +58,5 @@ actual fun encodeJpeg(img: ImageBitmap, quality: Int): ByteArray {
 
 actual val usesNativeTextDialog: Boolean = false
 actual suspend fun nativeTextDialog(init: TextDialogInit): TextDialogResult? = null
-actual suspend fun nativePrompt(message: String): String? = null
+actual suspend fun nativePrompt(message: String, initial: String): String? = null
 actual fun currentTimeMillis(): Long = System.currentTimeMillis()

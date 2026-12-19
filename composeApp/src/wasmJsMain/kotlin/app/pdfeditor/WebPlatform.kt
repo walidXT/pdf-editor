@@ -29,7 +29,7 @@ import kotlin.js.Promise
 @JsFun("(kind) => PdfBridge.pickFile(kind)") private external fun jsPick(kind: String): Promise<JsString>
 @JsFun("(name, b64) => PdfBridge.share(name, b64)") private external fun jsShare(name: String, b64: String): Promise<JsAny?>
 @JsFun("(init) => PdfBridge.textDialog(init)") private external fun jsTextDialog(init: String): Promise<JsString>
-@JsFun("(msg) => PdfBridge.prompt(msg)") private external fun jsPrompt(msg: String): JsString
+@JsFun("(msg, def) => PdfBridge.prompt(msg, def)") private external fun jsPrompt(msg: String, def: String): JsString
 
 actual fun currentTimeMillis(): Long = jsNow().toLong()
 actual fun createEngine(): PdfEngine = WebEngine()
@@ -65,7 +65,7 @@ actual suspend fun nativeTextDialog(init: TextDialogInit): TextDialogResult? {
     )
 }
 
-actual suspend fun nativePrompt(message: String): String? {
-    val e = Json.parseToJsonElement(jsPrompt(message).toString())
+actual suspend fun nativePrompt(message: String, initial: String): String? {
+    val e = Json.parseToJsonElement(jsPrompt(message, initial).toString())
     return if (e is JsonNull) null else e.jsonPrimitive.contentOrNull
 }

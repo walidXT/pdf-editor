@@ -12,8 +12,12 @@ that is stamped on top of the original page, so the original file is never re-en
 Per-platform code is only the PDF engine: Android uses the system `PdfRenderer` + PDFBox-Android;
 the web uses pdf.js + pdf-lib through the tiny `bridge.js`.
 
-Limits: edited text uses the standard PDF fonts (the original font cannot be reused); the old text stays hidden under the edit unless
-*Flatten edited pages* is switched on; encrypted PDFs can be opened but not saved; form fields are not editable.
+Features: edit existing text (font family/bold/italic matched to the nearest standard PDF font), fill form fields (text, check boxes, drop-downs),
+open and save password-protected PDFs (Android keeps the password; the web version saves an unprotected image copy because browsers cannot re-encrypt),
+draw / highlight / erase / shapes / images, page rotate / add / delete.
+
+Limits: the original embedded font cannot be reused (PDFs only contain the letters they use), so edited text uses the closest standard font;
+the old text stays hidden under an edit unless *Flatten edited pages* is on; radio buttons and signature fields are not supported.
 
 ## Build
 ```

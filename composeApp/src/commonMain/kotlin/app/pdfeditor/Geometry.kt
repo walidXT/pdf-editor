@@ -115,7 +115,7 @@ fun sampleColors(bmp: ImageBitmap, l: Int, t: Int, r: Int, b: Int): Pair<Rgb, Rg
     var sr = 0L; var sg = 0L; var sb = 0L; var n = 0
     if (maxD > 120) for (p in px) {
         val rr = (p shr 16) and 255; val gg = (p shr 8) and 255; val bb = p and 255
-        if (abs(rr - br) + abs(gg - bg) + abs(bb - bbb) >= maxD * 0.85f) { sr += rr; sg += gg; sb += bb; n++ }
+        if (abs(rr - br) + abs(gg - bg) + abs(bb - bbb) >= maxD * 0.95f) { sr += rr; sg += gg; sb += bb; n++ }
     }
     val text = if (n == 0) Rgb.BLACK else Rgb(sr.toFloat() / n / 255f, sg.toFloat() / n / 255f, sb.toFloat() / n / 255f)
     return Rgb(br / 255f, bg / 255f, bbb / 255f) to text

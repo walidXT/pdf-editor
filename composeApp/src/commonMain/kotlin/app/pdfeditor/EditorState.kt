@@ -47,6 +47,10 @@ class EditorState(private val scope: CoroutineScope) {
 
     val bitmaps = mutableStateMapOf<Int, ImageBitmap>()
     val runs = mutableStateMapOf<Int, List<TextRun>>()
+    val fields = mutableStateMapOf<Int, List<FormField>>()
+    /** Values typed into form fields, by field name. */
+    val formValues = mutableStateMapOf<String, String>()
+    var fieldAsk by mutableStateOf<FormField?>(null)
     val images = HashMap<String, ImageData>()
     val previews = mutableStateMapOf<String, ImageBitmap>()
     /** set by the UI so gestures can scroll the page list (two-finger pan while drawing) */
@@ -73,7 +77,7 @@ class EditorState(private val scope: CoroutineScope) {
                 }
             }
             password = pw
-            fileName = name; objs = emptyMap(); undoStack.clear(); sel = null; zoom = 1f; images.clear(); previews.clear(); chooseTool(Tool.SELECT)
+            fileName = name; formValues.clear(); objs = emptyMap(); undoStack.clear(); sel = null; zoom = 1f; images.clear(); previews.clear(); chooseTool(Tool.SELECT)
         } catch (e: Throwable) { toast("Could not open PDF: ${e.message ?: e}") } finally { busy = false }
     }
 
@@ -88,7 +92,7 @@ class EditorState(private val scope: CoroutineScope) {
     private suspend fun load(d: PdfDocument, bytes: ByteArray?) {
         val infos = (0 until d.pageCount).map { d.pageInfo(it) }
         doc?.close()
-        bitmaps.clear(); runs.clear()
+        bitmaps.clear(); runs.clear(); fields.clear()
         doc = d; pages = infos; rawBytes = bytes; docVersion++
     }
 
@@ -131,10 +135,23 @@ class EditorState(private val scope: CoroutineScope) {
     fun onTap(page: Int, x: Float, y: Float, tol: Float) {
         val top = objs.values.lastOrNull { it.page == page && hit(it, x, y, tol) }
         if (top != null) { if (top is TextObj) editText(top, null) else select(top.id); return }
+        val field = fields[page]?.firstOrNull { it.contains(x, y, tol / 4) }
+        if (field != null) { editField(field); return }
         val run = runs[page]?.firstOrNull { it.id !in objs && runBounds(it).contains(x, y, tol / 3) }
         if (run != null) { editText(null, run); return }
         if (tool == Tool.TEXT) newText(page, x, y) else select(null)
     }
+
+    fun valueOf(f: FormField) = formValues[f.name] ?: f.value
+
+    fun editField(f: FormField) {
+        when (f.kind) {
+            FIELD_CHECK -> setField(f, if (valueOf(f) == "true") "false" else "true")
+            FIELD_TEXT -> if (usesNativeTextDialog) scope.launch { nativePrompt("Fill in: ${f.name}", valueOf(f))?.let { setField(f, it) } } else fieldAsk = f
+            else -> fieldAsk = f
+        }
+    }
+    fun setField(f: FormField, v: String) { fieldAsk = null; formValues[f.name] = v }
 
     private fun medianSize(page: Int): Float { val s = runs[page]?.map { it.size }?.sorted(); return if (s.isNullOrEmpty()) 12f else s[s.size / 2] }
 
@@ -169,7 +186,7 @@ class EditorState(private val scope: CoroutineScope) {
             val unchanged = old == null && text == r.text && kotlin.math.abs(size - r.size) < 0.05f && res.action != DialogAction.MOVE
             if (unchanged) return
             val bg = old?.bg ?: sampleRun(req.page, r).first
-            val o = TextObj(r.id, req.page, text, r.x, r.y, size, res.color, res.family, res.bold, max(w, 0f), Cover(r.x, r.y, r.w, r.size), bg, true)
+            val o = TextObj(r.id, req.page, text, r.x, r.y, size, res.color, res.family, res.bold, max(w, 0f), Cover(r.x, r.y, r.w, r.size), bg, true, r.italic)
             pushUndo(); put(o); id = o.id
         } else if (old != null) {
             pushUndo()
@@ -204,7 +221,6 @@ class EditorState(private val scope: CoroutineScope) {
     // ---------------- pages ----------------
     fun pageOp(op: PageOp) = scope.launch {
         val d = doc ?: return@launch; val i = currentPage
-        if (password != null) return@launch toast("Page changes are not supported for password-protected PDFs")
         busy = true
         try {
             val nb = d.pageOp(op, i)
@@ -216,7 +232,7 @@ class EditorState(private val scope: CoroutineScope) {
                 val moved = relocate(o, p)
                 next[moved.id] = moved
             }
-            val nd = engine.open(nb, null)
+            val nd = engine.open(nb, if (d.keepsPassword) password else null)
             objs = next; undoStack.clear(); sel = null
             load(nd, nb)
             toast(when (op) { PageOp.ROTATE -> "Page rotated"; PageOp.DELETE -> "Page deleted"; PageOp.BLANK_AFTER -> "Blank page added" })
@@ -233,16 +249,16 @@ class EditorState(private val scope: CoroutineScope) {
     // ---------------- save ----------------
     fun save() = scope.launch {
         val d = doc ?: return@launch
-        if (password != null) return@launch toast("Saving password-protected PDFs is not supported yet")
         busy = true
         try {
             val byPage = objs.values.groupBy { it.page }.let { m -> m.keys.sorted().associateWith { m.getValue(it) } }
-            val out = if (byPage.isEmpty()) d.bytes() else {
-                val overlay = OverlayPdf.build(byPage.map { (i, l) -> OverlayPdf.Page(pages[i], l) }, images)
-                d.applyOverlay(overlay, byPage.keys.toList(), if (flatten) byPage.keys.toSet() else emptySet())
+            val out = if (byPage.isEmpty() && formValues.isEmpty()) d.bytes() else {
+                val overlay = if (byPage.isEmpty()) ByteArray(0) else OverlayPdf.build(byPage.map { (i, l) -> OverlayPdf.Page(pages[i], l) }, images)
+                d.applyOverlay(overlay, byPage.keys.toList(), if (flatten) byPage.keys.toSet() else emptySet(), HashMap(formValues))
             }
             val bad = objs.values.filterIsInstance<TextObj>().sumOf { WinAnsi.unsupportedCount(it.text) }
             if (bad > 0) toast("$bad character(s) can't be written with the PDF fonts and became '?'")
+            d.saveNote?.let { toast(it) }
             shareFile(fileName.removeSuffix(".pdf").removeSuffix(".PDF") + "-edited.pdf", out)
         } catch (e: Throwable) { toast("Save failed: ${e.message ?: e}") } finally { busy = false }
     }

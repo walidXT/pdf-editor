@@ -55,8 +55,8 @@ object OverlayPdf {
         return (if (neg) "-" else "") + whole + (if (frac.isEmpty()) "" else ".$frac")
     }
 
-    private fun fontIndex(f: Family, bold: Boolean) = f.ordinal * 2 + if (bold) 1 else 0
-    private val fontNames = listOf("Helvetica", "Helvetica-Bold", "Times-Roman", "Times-Bold", "Courier", "Courier-Bold")
+    private fun fontIndex(f: Family, bold: Boolean, italic: Boolean) = f.ordinal * 4 + (if (bold) 1 else 0) + (if (italic) 2 else 0)
+    private val fontNames = listOf("Helvetica", "Helvetica-Bold", "Helvetica-Oblique", "Helvetica-BoldOblique", "Times-Roman", "Times-Bold", "Times-Italic", "Times-BoldItalic", "Courier", "Courier-Bold", "Courier-Oblique", "Courier-BoldOblique")
     private fun col(c: Rgb, stroke: Boolean) = "${num(c.r)} ${num(c.g)} ${num(c.b)} ${if (stroke) "RG" else "rg"}\n"
 
     private fun pdfString(b: ByteArray): String {
@@ -111,7 +111,7 @@ object OverlayPdf {
                         c.append("${num(cv.x - 0.6f)} ${Y(cv.y + 0.24f * cv.size)} ${num(cv.w + 1.2f)} ${num(cv.size * 1.09f)} re f\n")
                     }
                     if (o.text.isNotEmpty()) {
-                        c.append("BT\n/F${fontIndex(o.family, o.bold)} ${num(o.size)} Tf\n").append(col(o.color, false))
+                        c.append("BT\n/F${fontIndex(o.family, o.bold, o.italic)} ${num(o.size)} Tf\n").append(col(o.color, false))
                         c.append("${num(o.size * 1.15f)} TL\n1 0 0 1 ${num(o.x)} ${Y(o.y)} Tm\n")
                         o.text.split('\n').forEachIndexed { i, line ->
                             if (i > 0) c.append("T*\n")
