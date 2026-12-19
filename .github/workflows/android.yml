@@ -1,0 +1,29 @@
+name: Android APK
+on:
+  push: { branches: [main], paths-ignore: ['README.md'] }
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Make a signing key (so the release APK is installable)
+        run: |
+          keytool -genkeypair -keystore "$RUNNER_TEMP/pdfeditor.jks" -alias pdfeditor -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass pdfeditor-ci -keypass pdfeditor-ci -dname "CN=PDF Editor"
+          echo "PDFEDITOR_KEYSTORE=$RUNNER_TEMP/pdfeditor.jks" >> "$GITHUB_ENV"
+          echo "PDFEDITOR_KS_PASS=pdfeditor-ci" >> "$GITHUB_ENV"
+      - run: ./gradlew :composeApp:assembleRelease --no-daemon
+      - run: cp composeApp/build/outputs/apk/release/composeApp-release.apk PDF-Editor.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: PDF-Editor-apk, path: PDF-Editor.apk }
+      - name: Publish to the "latest" release (public download link)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Latest build" --notes "Download PDF-Editor.apk and install it on Android."
+          gh release upload latest PDF-Editor.apk --clobber
